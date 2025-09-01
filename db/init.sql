@@ -6,6 +6,6 @@ CREATE TABLE IF NOT EXISTS bills (
 );
 
 INSERT INTO bills (name, amount, description) VALUES
-('Alice', 50.00, 'Groceries'),
-('Bob', 75.25, 'Internet'),
-('Charlie', 30.00, 'Power bill');
+('Amy', 50.00, 'Groceries'),
+('Mike', 75.25, 'Internet'),
+('Tom', 30.00, 'Power bill');
