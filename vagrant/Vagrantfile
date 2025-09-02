@@ -1,0 +1,33 @@
+Vagrant.configure("2") do |config|
+  # official dummy box for docker provider
+  config.vm.box = "hashicorp/boot2docker"
+
+  config.vm.define "db" do |db|
+    db.vm.provider "docker" do |d|
+      d.name = "db"
+      d.build_dir = "db"
+      d.remains_running = true
+      d.ports = ["3306:3306"]
+    end
+  end
+
+  config.vm.define "frontend" do |frontend|
+    frontend.vm.provider "docker" do |d|
+      d.name = "frontend"
+      d.build_dir = "frontend"
+      d.remains_running = true
+      d.ports = ["5050:5000"]
+      d.link("db:db")
+    end
+  end
+
+  config.vm.define "dashboard" do |dashboard|
+    dashboard.vm.provider "docker" do |d|
+      d.name = "dashboard"
+      d.build_dir = "dashboard"
+      d.remains_running = true
+      d.ports = ["6060:6000"]
+      d.link("db:db")
+    end
+  end
+end
