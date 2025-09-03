@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -e
-sudo apt-get update
+export DEBIAN_FRONTEND=noninteractive
+sudo apt-get update -y
 sudo apt-get install -y python3 python3-pip
 pip3 install -r /vagrant/frontend/requirements.txt
 
-# systemd service for frontend
+# Run app with systemd
 cat <<SERVICE | sudo tee /etc/systemd/system/frontend.service
 [Unit]
 Description=Frontend Flask App
@@ -23,3 +24,4 @@ SERVICE
 sudo systemctl daemon-reload
 sudo systemctl enable frontend
 sudo systemctl start frontend
+

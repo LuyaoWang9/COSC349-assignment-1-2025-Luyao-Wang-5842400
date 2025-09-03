@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 set -e
-sudo apt-get update
+export DEBIAN_FRONTEND=noninteractive
+sudo apt-get update -y
 sudo apt-get install -y mysql-server
 
-sudo systemctl enable mysql
-sudo systemctl start mysql
-
-# allow remote connections
+# Allow remote access (important for other VMs)
 sudo sed -i "s/^bind-address.*/bind-address = 0.0.0.0/" /etc/mysql/mysql.conf.d/mysqld.cnf
 sudo systemctl restart mysql
 
-# run init.sql
+# Load initial schema & data
 sudo mysql < /vagrant/db/init.sql
+
