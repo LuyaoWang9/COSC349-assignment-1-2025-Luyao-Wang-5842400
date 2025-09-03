@@ -24,7 +24,7 @@
   <nav class="navbar navbar-expand-lg bg-white shadow-sm">
     <div class="container">
       <a class="navbar-brand fw-semibold" href="/">📊 Owner Dashboard</a>
-      <div class="ms-auto">
+      <div class="ms-auto d-flex gap-2">
         <a class="btn btn-outline-secondary" href="/health" target="_blank">Health</a>
       </div>
     </div>
@@ -32,17 +32,28 @@
 
   <header class="hero">
     <div class="container py-5">
-      <h1 class="display-6 fw-bold mb-2">Who owes what</h1>
-      <p class="lead text-secondary mb-0">Totals by flatmate across all recorded bills.</p>
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <h1 class="display-6 fw-bold mb-2">Who owes what</h1>
+          <p class="lead text-secondary mb-0">Totals by flatmate across all recorded bills.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="refresh" class="btn btn-primary">Refresh</button>
+          <div class="form-check form-switch align-self-center">
+            <input class="form-check-input" type="checkbox" id="autoRefreshSwitch" checked>
+            <label class="form-check-label" for="autoRefreshSwitch">Auto-refresh</label>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
   <main class="container py-4">
     <!-- Chart card -->
     <div class="card mb-4">
-      <div class="card-header d-flex align-items-center justify-content-between">
-        <span class="fw-semibold">Totals (Chart)</span>
-        <button id="refresh" class="btn btn-sm btn-outline-primary">Refresh</button>
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>Totals (Chart)</span>
+        <small class="text-secondary" id="lastUpdatedChart">Last updated: —</small>
       </div>
       <div class="card-body">
         <canvas id="totalsChart" height="120"></canvas>
@@ -50,9 +61,12 @@
       </div>
     </div>
 
-    <!-- Table card (fallback / details) -->
+    <!-- Table card (now dynamically updated) -->
     <div class="card">
-      <div class="card-header fw-semibold">Totals (Table)</div>
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>Totals (Table)</span>
+        <small class="text-secondary" id="lastUpdatedTable">Last updated: —</small>
+      </div>
       <div class="card-body p-0">
         <div class="table-responsive">
           <table class="table table-striped align-middle mb-0">
@@ -62,17 +76,9 @@
                 <th style="width:180px">Total</th>
               </tr>
             </thead>
-            <tbody>
-            {% if rows and rows|length %}
-              {% for (name, total) in rows %}
-              <tr>
-                <td class="fw-semibold">{{ name }}</td>
-                <td class="amount">${{ "%.2f"|format(total) }}</td>
-              </tr>
-              {% endfor %}
-            {% else %}
-              <tr><td colspan="2" class="text-muted p-3">No data yet</td></tr>
-            {% endif %}
+            <tbody id="totalsBody">
+              <!-- Will be populated by JS -->
+              <tr><td colspan="2" class="text-muted p-3">Loading…</td></tr>
             </tbody>
           </table>
         </div>
@@ -91,39 +97,83 @@
 
   <script>
     const ctx = document.getElementById('totalsChart').getContext('2d');
-    let chart;
+    const tbody = document.getElementById('totalsBody');
+    const refreshBtn = document.getElementById('refresh');
+    const autoSwitch = document.getElementById('autoRefreshSwitch');
+    const lastUpdatedChart = document.getElementById('lastUpdatedChart');
+    const lastUpdatedTable = document.getElementById('lastUpdatedTable');
 
-    async function loadData() {
-      const res = await fetch('/summary', {cache: 'no-store'});
-      const { summary } = await res.json();
-      const labels = summary.map(s => s.name);
-      const values = summary.map(s => s.total);
+    let chart, timer;
 
+    function setUpdated(el) {
+      const now = new Date();
+      el.textContent = 'Last updated: ' + now.toLocaleTimeString();
+    }
+
+    function renderTable(summary) {
+      if (!summary.length) {
+        tbody.innerHTML = '<tr><td colspan="2" class="text-muted p-3">No data yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = summary.map(({name, total}) => `
+        <tr>
+          <td class="fw-semibold">${name}</td>
+          <td class="amount">$${Number(total).toFixed(2)}</td>
+        </tr>
+      `).join('');
+      setUpdated(lastUpdatedTable);
+    }
+
+    function renderChart(labels, values) {
       if (chart) chart.destroy();
       chart = new Chart(ctx, {
         type: 'bar',
         data: {
           labels,
-          datasets: [{
-            label: 'Total ($)',
-            data: values
-          }]
+          datasets: [{ label: 'Total ($)', data: values }]
         },
         options: {
           responsive: true,
-          plugins: {
-            legend: { display: false },
-            tooltip: { enabled: true }
-          },
-          scales: {
-            y: { beginAtZero: true, ticks: { callback: v => '$' + v.toFixed ? v.toFixed(0) : v } }
-          }
+          plugins: { legend: { display: false }, tooltip: { enabled: true } },
+          scales: { y: { beginAtZero: true } }
         }
       });
+      setUpdated(lastUpdatedChart);
     }
 
-    document.getElementById('refresh').addEventListener('click', loadData);
+    async function loadData() {
+      try {
+        const res = await fetch('/summary', { cache: 'no-store' });
+        const { summary } = await res.json();
+
+        // Sort (desc) for consistent display
+        summary.sort((a, b) => b.total - a.total);
+
+        // Update chart
+        const labels = summary.map(s => s.name);
+        const values = summary.map(s => s.total);
+        renderChart(labels, values);
+
+        // Update table
+        renderTable(summary);
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="2" class="text-danger p-3">Failed to load data</td></tr>`;
+        console.error(e);
+      }
+    }
+
+    function startAuto() {
+      stopAuto();
+      timer = setInterval(loadData, 30000); // 30s
+    }
+    function stopAuto() { if (timer) clearInterval(timer); }
+
+    refreshBtn.addEventListener('click', loadData);
+    autoSwitch.addEventListener('change', () => autoSwitch.checked ? startAuto() : stopAuto());
+
+    // Initial load + auto-refresh
     loadData();
+    startAuto();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
