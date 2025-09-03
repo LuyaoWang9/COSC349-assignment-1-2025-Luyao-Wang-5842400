@@ -5,9 +5,9 @@ app = Flask(__name__)
 
 def get_db_connection():
     return mysql.connector.connect(
-        host="192.168.56.12",  # DB VM
+        host="192.168.56.12",  # DB VM private IP
         user="root",
-        password="",  # root has no password by default in MySQL on Ubuntu
+        password="",
         database="expenses"
     )
 
@@ -33,4 +33,5 @@ def add_bill():
     return redirect(url_for("index"))
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5000)   # frontend
+

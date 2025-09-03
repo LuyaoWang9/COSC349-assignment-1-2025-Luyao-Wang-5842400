@@ -11,6 +11,7 @@ def get_db_connection():
         database="expenses"
     )
 
+
 @app.route("/summary")
 def summary():
     conn = get_db_connection()
