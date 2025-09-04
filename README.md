@@ -49,6 +49,18 @@ Prerequisites
 - Vagrant
 - VirtualBox
 
+Start the environment
+vagrant up
+(This creates and provisions all three VMs. On success, services will be running automatically.)
 
+Access the applications
+Frontend → http://localhost:5050
+Dashboard → http://localhost:6060
+
+Stopping the environment
+vagrant halt
+
+Destroying the VMs
+vagrant destroy -f
 
 
