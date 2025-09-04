@@ -1,4 +1,7 @@
 # COSC349-assignment-1-2025-Luyao-Wang-5842400
+Author: Luyao Wang — Student Number: 5842400
+COSC349 — Assignment 1
+
 Shared Expense Manager
 This project implements a Shared Expense Manager using Vagrant + VirtualBox.
 - db VM — MySQL database with preloaded schema and seed data
@@ -62,5 +65,20 @@ vagrant halt
 
 Destroying the VMs
 vagrant destroy -f
+
+Features
+- Add bills with name, amount, and description
+- List bills with Bootstrap table styling
+- Delete bills (with confirmation modal)
+- Dashboard totals per flatmate (table + chart)
+- Health checks for quick debugging
+- Automated provisioning — single vagrant up does everything
+
+Testing
+- Verified init.sql loads correctly into MySQL
+- Added test bills via the frontend → confirmed they appear in both UI and dashboard
+- Deleted a bill via frontend → confirmed removal from database and dashboard
+- Checked /health endpoints on frontend, dashboard, and db connections
+
 
 
